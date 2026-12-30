@@ -177,6 +177,23 @@ td.n{unicode-bidi:isolate;direction:ltr;font-weight:700}
       <label class="btn sm alt" style="display:inline-block;text-align:center">استرجاع نسخة<input id="imBackup" type="file" accept="application/json" class="hide"></label>
     </div>
     <p class="hint" id="syncNote">بياناتك على جهازك. لو النت قطع، الشغل بيكمل وبيتزامن أول ما يرجع.</p>
+
+    <h2 style="margin-top:22px">المزامنة بين الأجهزة</h2>
+    <div class="two">
+      <label class="fld"><span>كود السنتر</span><input id="syCode" dir="ltr" placeholder="اضغط «كوّد جديد»"></label>
+      <label class="fld"><span>مفتاح المزامنة</span><input id="syKey" dir="ltr" type="password" placeholder="المفتاح اللي معاك"></label>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="syGen">كوّد جديد</button>
+      <button class="btn sm alt" id="syOn">شغّل المزامنة</button>
+      <button class="btn sm alt" id="syNow">زامن دلوقتي</button>
+    </div>
+    <div class="two">
+      <label class="fld"><span>لينك ولي الأمر</span><input id="syParent" dir="ltr" readonly placeholder="اختار الطالب من قايمة المستخدمين"></label>
+      <label class="fld"><span>الطالب</span><select id="syChild"></select></label>
+    </div>
+    <button class="btn alt sm" id="syMakeLink">اعمل لينك ولي الأمر</button>
+    <p class="hint" id="syStat">المزامنة مقفولة. البيانات بتفضل على جهازك لحد ما تشغّلها.</p>
   </div>
 </div>
 <p class="foot">دفتر — نظام إدارة سنتر. البيانات على جهازك، ومفيش حساب سحابي مطلوب.</p>
@@ -186,7 +203,7 @@ td.n{unicode-bidi:isolate;direction:ltr;font-weight:700}
 (function(){
 'use strict';
 var KEY='daftar.ent.v1';
-var S={brand:{name:'سنتر النور',color:'#1f6b4f',logo:''},students:[],users:[{name:'المالك',role:'owner',pin:'1234'}],session:null,wizard:0,queue:[],months:{}};
+var S={brand:{name:'سنتر النور',color:'#1f6b4f',logo:''},students:[],users:[{name:'المالك',role:'owner',pin:'1234'}],session:null,wizard:0,queue:[],months:{},__parents:{},__dirty:false};
 function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&typeof o==='object'){S=Object.assign(S,o)}}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function fmt(n){return (Math.round(n*100)/100).toLocaleString('en-US')}
@@ -244,7 +261,7 @@ q('#wizNext').onclick=function(){
   if(S.wizard===0){S.brand.name=(q('#w1').value||'').trim()||S.brand.name}
   if(S.wizard===1){S.brand.color=q('#w2').value;var f=q('#w2b').files[0];if(f){var r=new FileReader();r.onload=function(){S.brand.logo=r.result;save();paintBrand()};r.readAsDataURL(f)}}
   if(S.wizard===2){wizData.group=(q('#w3').value||'').trim();wizData.fee=parseFloat(q('#w3b').value)||0}
-  if(S.wizard===3){var n=(q('#w4').value||'').trim();if(n){S.students.push({name:n,group:wizData.group||'عام',fee:wizData.fee||400,phone:(q('#w4b').value||'').trim(),paid:{},att:{}}) ;wizData.done=true}}
+  if(S.wizard===3){var n=(q('#w4').value||'').trim();if(n){S.students.push({name:n,group:wizData.group||'عام',fee:wizData.fee||400,phone:(q('#w4b').value||'').trim(),paid:{},att:{},upd:Date.now()}) ;wizData.done=true;S.__dirty=true}}
   if(S.wizard===4){S.wizard=1;save();q('#wizardPanel').classList.add('hide');renderAll();return}
   S.wizard++;save();paintBrand();renderWizard();renderAll();
 };
@@ -277,7 +294,7 @@ q('#stAdd').onclick=function(){
   var n=(q('#stName').value||'').trim(),g=(q('#stGroup').value||'').trim(),f=parseFloat(q('#stFee').value),p=(q('#stPhone').value||'').trim();
   if(!n){q('#stErr').textContent='اكتب اسم الطالب.';return}
   if(!(f>0)){q('#stErr').textContent='الاشتراك لازم رقم أكبر من صفر.';return}
-  S.students.push({name:n,group:g||'عام',fee:f,phone:p,paid:{},att:{}});
+  S.students.push({name:n,group:g||'عام',fee:f,phone:p,paid:{},att:{},upd:Date.now()});S.__dirty=true;
   q('#stErr').textContent='';q('#stName').value='';q('#stGroup').value='';q('#stFee').value='';q('#stPhone').value='';
   save();renderAll();
 };
@@ -298,7 +315,7 @@ function renderStudents(){
     var paid=!!s.paid[m];
     var sd=el('td');sd.appendChild(el('span','tag '+(paid?'ok':'bad'),paid?'مدفوع':'متأخر'));tr.appendChild(sd);
     var xd=el('td');var xb=el('button','btn sm',paid?'إلغاء':'تحصيل');
-    xb.onclick=function(){if(!can('students'))return;s.paid[m]=!paid;S.queue.push({t:Date.now(),op:'pay',id:i});save();renderAll()};
+    xb.onclick=function(){if(!can('students'))return;s.paid[m]=!paid;s.upd=Date.now();S.__dirty=true;S.queue.push({t:Date.now(),op:'pay',id:i});save();syncNow(true);renderAll()};
     xd.appendChild(xb);tr.appendChild(xd);
     tb.appendChild(tr);
   });
@@ -364,7 +381,7 @@ function updateMsg(){
 q('#wKind').onchange=updateMsg;q('#wStudent').onchange=updateMsg;
 q('#wCopy').onclick=function(){var t=q('#wMsg').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t);q('#wCopy').textContent='اتنسخت ✓';setTimeout(function(){q('#wCopy').textContent='انسخ الرسالة'},1200)};
 q('#wOpen').onclick=function(){
-  var i=+q('#wStudent').value,st=S.students[i];if(!st)return;
+  var i=+q('#wStudent').value,st=S.students[i];if(!st)return;st.upd=Date.now();S.__dirty=true;
   var ph=(st.phone||'').replace(/[^0-9]/g,'');if(ph.indexOf('0')===0)ph='20'+ph.slice(1);
   window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(q('#wMsg').textContent),'_blank');
 };
@@ -430,6 +447,141 @@ function renderAll(){
   q('#who').textContent=S.session?S.session.name:'';
   if(S.session&&S.session.role==='parent'){q('#tabSettings').classList.add('hide')}else{q('#tabSettings').classList.remove('hide')}
 }
+
+/* ---------- 8) المزامنة بين الأجهزة ---------- */
+var SYKEY='daftar.ent.sync', SYNCBASE='https://nd-daftar-sync.wageb-eg.workers.dev';
+var SY={code:'',key:'',rev:0,on:false,last:0};
+try{var sr=localStorage.getItem(SYKEY);if(sr)SY=Object.assign(SY,JSON.parse(sr))}catch(e){}
+function sySave(){try{localStorage.setItem(SYKEY,JSON.stringify(SY))}catch(e){}}
+function syStat(t,bad){var n=q('#syStat');if(!n)return;n.textContent=t;n.style.color=bad?'#a33':'#5b6b63'}
+function payload(){return {brand:S.brand,students:S.students,months:S.months||{},__parents:S.__parents||{}}}
+function syUrl(extra){return SYNCBASE+'/sync/'+encodeURIComponent(SY.code)+'?key='+encodeURIComponent(SY.key)+(extra||'')}
+function mergeInto(local,remote){
+  if(!remote||!Array.isArray(remote.students))return false;
+  var changed=false, by={};
+  (local.students||[]).forEach(function(s){by[s.name]=s});
+  remote.students.forEach(function(rs){
+    if(!rs||!rs.name)return;
+    var ls=by[rs.name];
+    if(!ls){local.students.push(rs);by[rs.name]=rs;changed=true;return}
+    if((rs.upd||0)>(ls.upd||0)){
+      ['group','fee','phone'].forEach(function(k){if(rs[k]!==undefined)ls[k]=rs[k]});
+      ls.upd=rs.upd||0;
+      ls.paid=Object.assign({},ls.paid||{},rs.paid||{});
+      ls.att=Object.assign({},ls.att||{},rs.att||{});
+      changed=true;
+    }else{
+      ['paid','att'].forEach(function(k){
+        var r=rs[k]||{}, l=ls[k]||{};
+        Object.keys(r).forEach(function(m){ if(l[m]===undefined){l[m]=r[m];changed=true} });
+        ls[k]=l;
+      });
+    }
+  });
+  if(remote.months)local.months=Object.assign({},remote.months,local.months||{});
+  if(remote.__parents)local.__parents=Object.assign({},remote.__parents,local.__parents||{});
+  return changed;
+}
+function syncNow(quiet){
+  if(!SY.on||!SY.code||!SY.key){if(!quiet)syStat('المزامنة مقفولة — اكتب الكود والمفتاح واضغط «شغّل المزامنة».',true);return Promise.resolve(false)}
+  return fetch(syUrl(),{cache:'no-store'}).then(function(g){
+    if(g.status===403){syStat('المفتاح غلط. راجع مفتاح المزامنة.',true);return false}
+    if(!g.ok){syStat('السيرفر رد '+g.status+'. هحاول تاني بعد شوية.',true);return false}
+    return g.json().then(function(r){
+      var changed=mergeInto(S,r.data), dirty=S.__dirty===true;
+      var put=function(rev){
+        return fetch(syUrl(),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({rev:rev,data:payload()})});
+      };
+      if(!changed&&!dirty){
+        SY.last=Date.now();sySave();syStat('متزامن — آخر مرة '+new Date(SY.last).toLocaleTimeString('ar-EG')+'.',false);
+        return true;
+      }
+      return put(r.rev).then(function(p){
+        if(p.status!==409)return p;
+        return fetch(syUrl(),{cache:'no-store'}).then(function(g2){return g2.json()}).then(function(r2){
+          mergeInto(S,r2.data);
+          return put(r2.rev);
+        });
+      }).then(function(p){
+        if(p.ok){return p.json().then(function(pr){SY.rev=pr.rev;S.__dirty=false;save();SY.last=Date.now();sySave();renderAll();
+          syStat('متزامن — آخر مرة '+new Date(SY.last).toLocaleTimeString('ar-EG')+'.',false);return true})}
+        syStat('الرفع مروحش ('+p.status+'). هحاول تاني.',true);return false;
+      });
+    });
+  }).catch(function(){syStat('مفيش نت دلوقتي. الشغل محفوظ على الجهاز وهيتزامن لما يرجع.',true);return false});
+}
+function fillSyChild(){
+  var s=q('#syChild');if(!s)return;s.innerHTML='';
+  S.students.forEach(function(st){var o=el('option',null,st.name);o.value=st.name;s.appendChild(o)});
+}
+function paintSync(){
+  if(q('#syCode'))q('#syCode').value=SY.code;
+  if(q('#syKey'))q('#syKey').value=SY.key;
+  fillSyChild();
+  if(SY.on&&SY.code&&SY.key)syStat(SY.last?('متزامن — آخر مرة '+new Date(SY.last).toLocaleTimeString('ar-EG')+'.'):'المزامنة شغالة.',false);
+}
+function randCode(n){var a='abcdefghijkmnpqrstuvwxyz23456789',s='';for(var i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+if(q('#syGen'))q('#syGen').onclick=function(){SY.code='nd'+randCode(20);sySave();paintSync();syStat('الكود اتولد: '+SY.code+' — انسخه على الجهاز التاني مع المفتاح.',false)};
+if(q('#syOn'))q('#syOn').onclick=function(){
+  SY.code=(q('#syCode').value||'').trim();SY.key=(q('#syKey').value||'').trim();SY.on=!!(SY.code&&SY.key);
+  sySave();S.__dirty=true;save();
+  if(!SY.on){syStat('الكود والمفتاح مطلوبين.',true);return}
+  syStat('بجرّب المزامنة…',false);syncNow(true);
+};
+if(q('#syNow'))q('#syNow').onclick=function(){syncNow(false)};
+if(q('#syMakeLink'))q('#syMakeLink').onclick=function(){
+  var child=(q('#syChild')&&q('#syChild').value)||'';if(!child){syStat('اختار الطالب الأول.',true);return}
+  S.__parents=S.__parents||{};
+  if(!S.__parents[child])S.__parents[child]=randCode(28);
+  S.__dirty=true;save();
+  var link=location.href.split('?')[0]+'?c='+encodeURIComponent(SY.code||'')+'&pt='+encodeURIComponent(S.__parents[child]);
+  q('#syParent').value=link;
+  syStat('اللينك اتعمل. شغّل المزامنة عشان اللينك يشتغل على جهاز ولي الأمر.',false);
+};
+setInterval(function(){if(SY.on)syncNow(true)},15000);
+window.addEventListener('online',function(){if(SY.on)syncNow(true)});
+
+/* ---------- 9) وضع ولي الأمر: لينك خاص، قراءة فقط ---------- */
+function parentView(){
+  var mc=location.search.match(/[?&]c=([^&]+)/), mp=location.search.match(/[?&]pt=([^&]+)/);
+  if(!mc||!mp)return false;
+  var code=decodeURIComponent(mc[1]), pt=decodeURIComponent(mp[1]);
+  document.body.setAttribute('data-parent','1');
+  q('#loginPanel').classList.add('hide');
+  q('#app').classList.remove('hide');
+  var nav=q('.row.nav');if(nav)nav.classList.add('hide');
+  ['#viewStudents','#viewReports','#viewWhats','#viewSettings'].forEach(function(x){var n=q(x);if(n)n.classList.add('hide')});
+  var box=q('#viewHome');box.innerHTML='<h2 id="pvTitle">بحمّل بيانات الطالب…</h2><div id="pvBody"></div>';
+  fetch(SYNCBASE+'/sync/'+encodeURIComponent(code)+'?pt='+encodeURIComponent(pt),{cache:'no-store'}).then(function(r){
+    if(r.status===403)throw new Error('اللينك مش صالح.');
+    if(!r.ok)throw new Error('السيرفر رد '+r.status+'.');
+    return r.json();
+  }).then(function(r){
+    var d=r.data||{}, st=(d.students||[])[0];
+    var brand=(d.brand&&d.brand.name)||'السنتر';
+    q('#pvTitle').textContent=brand+' — '+r.child;
+    if(!st){q('#pvBody').innerHTML='<p class="hint">مفيش بيانات للطالب ده لسه.</p>';return}
+    var m=nowM();
+    var rows='';
+    var keys=Object.keys(st.paid||{}).concat(Object.keys(st.att||{})).filter(function(v,i,a){return a.indexOf(v)===i}).sort().reverse();
+    keys.forEach(function(k){
+      var parts=k.split('-'), lbl=new Date(+parts[0],+parts[1],1).toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
+      rows+='<tr><td>'+esc(lbl)+'</td><td>'+(st.att&&st.att[k]!=null?st.att[k]:'—')+'</td><td>'+(st.paid&&st.paid[k]?'مدفوع':'متأخر')+'</td></tr>';
+    });
+    var cur=(st.paid&&st.paid[m])?'مدفوع':'متأخر';
+    q('#pvBody').innerHTML='<div class="kpis"><div class="kpi"><b>'+esc(st.group||'عام')+'</b><span>المجموعة</span></div>'+
+      '<div class="kpi"><b>'+fmt(st.fee||0)+'</b><span>الاشتراك الشهري</span></div>'+
+      '<div class="kpi"><b>'+cur+'</b><span>شهر '+mLabel()+'</span></div></div>'+
+      '<div class="tw"><table><thead><tr><th>الشهر</th><th>حضور</th><th>الاشتراك</th></tr></thead><tbody>'+(rows||'<tr><td colspan="3">—</td></tr>')+'</tbody></table></div>'+
+      '<p class="hint">ده لينك قراءة فقط — مش بيسمح بتعديل أي حاجة.</p>';
+  }).catch(function(e){
+    q('#pvTitle').textContent='اللينك مش شغال';
+    q('#pvBody').innerHTML='<p class="hint">'+esc(e.message)+' راجع صاحب السنتر يبعتلك لينك جديد.</p>';
+  });
+  return true;
+}
+if(parentView()){return}
+
 load();paintBrand();renderAll();
 if(S.session){q('#loginPanel').classList.add('hide');q('#app').classList.remove('hide');if(!S.wizard){q('#wizardPanel').classList.remove('hide');renderWizard()}}
 window.__daftar={S:S,renderAll:renderAll,msgFor:msgFor};
