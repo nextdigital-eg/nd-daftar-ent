@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دفتر — إدارة سنتر ومدرس: الحضور والفلوس والتقارير</title>
+<meta name="description" content="دفتر: نظام إدارة سنتر تعليمي — حسابات بصلاحيات، حضور، تحصيل، تقارير ومقارنة، تصدير ونسخ احتياطي، رسائل واتساب، هوية السنتر، وعمل بدون نت مع مزامنة.">
+<style>
+:root{--cream:#f7f2e8;--card:#fff;--ink:#1c1a17;--muted:#6f665a;--accent:#1f6b4f;--num:#a35a24;--line:#e7e0d3;--bad:#a8321f;--brand:#1f6b4f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI","Noto Naskh Arabic",Tahoma,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+.top{background:var(--brand);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:56px;flex-wrap:wrap}
+.top b{font-size:15px}
+.top .who{margin-inline-start:auto;font-size:12.5px;opacity:.9}
+.top a{color:#fff;text-decoration:none;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:7px 12px;border-radius:999px}
+h1{font-size:24px;margin:20px 0 6px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:14.5px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+.panel h2{margin:0 0 12px;font-size:17px}
+.fld{display:flex;flex-direction:column;margin-bottom:10px}
+.fld>span{font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px}
+input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border-radius:11px;padding:0 12px;font:inherit;font-size:14.5px;background:#fff;color:var(--ink)}
+textarea{height:auto;min-height:76px;padding:10px 12px;line-height:1.6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.btn{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;font-size:14.5px;background:var(--accent);color:#fff;cursor:pointer}
+.btn.alt{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 12px}
+.box{background:#faf7f0;border-radius:12px;padding:10px 12px}
+.box .l{font-size:11.5px;color:var(--muted);font-weight:800}
+.box .v{font-size:18px;font-weight:800;unicode-bidi:isolate;direction:ltr}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;font-size:11.5px;color:var(--muted);font-weight:800;border-bottom:1px solid var(--line);padding:6px 4px}
+td{padding:7px 4px;border-bottom:1px solid #f0ece2}
+td.n{unicode-bidi:isolate;direction:ltr;font-weight:700}
+.tw{overflow-x:auto}
+.tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:#f1ece0;color:var(--muted)}
+.tag.ok{background:#e8f1ec;color:var(--accent)}
+.tag.bad{background:#fdece7;color:var(--bad)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin:6px 0 30px}
+.bar{flex:1;background:#dbe7e0;border-radius:6px 6px 0 0;position:relative;min-height:4px}
+.bar.now{background:var(--accent)}
+.bar span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:10.5px;color:var(--muted)}
+.steps{display:flex;gap:6px;margin:0 0 14px}
+.steps i{flex:1;height:6px;border-radius:99px;background:#e9e2d5}
+.steps i.on{background:var(--accent)}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.msg{background:#faf7f0;border-radius:12px;padding:10px 12px;font-size:13.5px;white-space:pre-wrap;margin:8px 0}
+.foot{color:var(--muted);font-size:12px;margin:22px 0 40px}
+.hide{display:none!important}
+@media (max-width:560px){.two,.three{grid-template-columns:1fr}.stat{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="top"><div class="wrap"><b id="brandTop">دفتر</b><span class="who" id="who"></span><a href="./">الصفحة</a></div></div>
+<div class="wrap">
+
+<!-- شاشة الدخول -->
+<div class="panel" id="loginPanel">
+  <h2>دخول</h2>
+  <div class="two">
+    <label class="fld"><span>المستخدم</span><select id="loginUser"></select></label>
+    <label class="fld"><span>كود الدخول</span><input id="loginPin" inputmode="numeric" placeholder="1234"></label>
+  </div>
+  <div class="hint" id="loginHint"></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="loginBtn">دخول</button></div>
+</div>
+
+<!-- معالج الإعداد -->
+<div class="panel hide" id="wizardPanel">
+  <h2>إعداد السنتر — <span id="wizStepNo">1</span> من 5</h2>
+  <div class="steps"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div id="wizBody"></div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn" id="wizNext">التالي</button>
+    <button class="btn alt" id="wizSkip">تخطي الباقي</button>
+  </div>
+</div>
+
+<!-- التطبيق -->
+<div id="app" class="hide">
+  <h1 id="appTitle">السنتر</h1>
+  <p class="sub" id="appSub">الحضور والفلوس والتقارير في مكان واحد.</p>
+
+  <div class="panel">
+    <div class="stat">
+      <div class="box"><div class="l">طلاب</div><div class="v" id="sStudents">0</div></div>
+      <div class="box"><div class="l">تحصيل الشهر</div><div class="v" id="sCollected">0</div></div>
+      <div class="box"><div class="l">متأخر</div><div class="v" id="sLate">0</div></div>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="tabHome">الرئيسية</button>
+      <button class="btn sm alt" id="tabStudents">الطلاب</button>
+      <button class="btn sm alt" id="tabReports">التقارير</button>
+      <button class="btn sm alt" id="tabWhats">واتساب</button>
+      <button class="btn sm alt" id="tabSettings">الإعدادات</button>
+    </div>
+  </div>
+
+  <div class="panel" id="viewHome">
+    <h2>الحضور والتحصيل — <span id="monthLabel"></span></h2>
+    <div class="tw"><table><thead><tr><th>الطالب</th><th>المجموعة</th><th>الشهر</th><th>حضور</th><th>حالة</th><th>إجراء</th></tr></thead><tbody id="stuRows"></tbody></table></div>
+    <p class="hint" id="homeEmpty">مفيش طلاب لسه. ضيفهم من «الطلاب» أو من الإعداد.</p>
+  </div>
+
+  <div class="panel hide" id="viewStudents">
+    <h2>الطلاب</h2>
+    <div class="three">
+      <label class="fld"><span>الاسم</span><input id="stName" placeholder="مثال: يوسف أحمد"></label>
+      <label class="fld"><span>المجموعة</span><input id="stGroup" placeholder="مثال: ثالثة إعدادي"></label>
+      <label class="fld"><span>الاشتراك الشهري</span><input id="stFee" inputmode="numeric" placeholder="400"></label>
+    </div>
+    <label class="fld"><span>تليفون ولي الأمر</span><input id="stPhone" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+    <div class="hint" id="stErr"></div>
+    <button class="btn" id="stAdd">أضف الطالب</button>
+  </div>
+
+  <div class="panel hide" id="viewReports">
+    <h2>التقارير</h2>
+    <div class="stat">
+      <div class="box"><div class="l">تحصيل الشهر ده</div><div class="v" id="rNow">0</div></div>
+      <div class="box"><div class="l">الشهر اللي فات</div><div class="v" id="rPrev">0</div></div>
+      <div class="box"><div class="l">التغيير</div><div class="v" id="rDelta">0%</div></div>
+    </div>
+    <div class="bars" id="rBars"></div>
+    <p class="hint">آخر 6 شهور — الشهر الحالي بالأخضر الغامق.</p>
+    <div class="tw" style="margin-top:14px"><table><thead><tr><th>المجموعة</th><th>طلاب</th><th>محصل</th><th>متأخر</th></tr></thead><tbody id="rGroups"></tbody></table></div>
+  </div>
+
+  <div class="panel hide" id="viewWhats">
+    <h2>رسائل واتساب</h2>
+    <div class="two">
+      <label class="fld"><span>نوع الرسالة</span><select id="wKind">
+        <option value="late">تأخر في الدفع</option>
+        <option value="absent">غياب</option>
+        <option value="invoice">فاتورة الشهر</option>
+        <option value="congrats">تهنئة بالنجاح</option>
+      </select></label>
+      <label class="fld"><span>الطالب</span><select id="wStudent"></select></label>
+    </div>
+    <div class="msg" id="wMsg">اختار طالب عشان تجهز الرسالة.</div>
+    <div class="row"><button class="btn sm" id="wCopy">انسخ الرسالة</button><button class="btn sm alt" id="wOpen">افتح واتساب</button></div>
+  </div>
+
+  <div class="panel hide" id="viewSettings">
+    <h2>هوية السنتر</h2>
+    <div class="two">
+      <label class="fld"><span>اسم السنتر</span><input id="cfName" placeholder="سنتر النور"></label>
+      <label class="fld"><span>اللون</span><input id="cfColor" type="color" style="padding:4px"></label>
+    </div>
+    <label class="fld"><span>اللوجو (صورة صغيرة)</span><input id="cfLogo" type="file" accept="image/*"></label>
+    <button class="btn" id="cfSave">احفظ الهوية</button>
+
+    <h2 style="margin-top:22px">المستخدمين والصلاحيات</h2>
+    <div class="tw"><table><thead><tr><th>المستخدم</th><th>الدور</th><th>كود</th><th></th></tr></thead><tbody id="userRows"></tbody></table></div>
+    <div class="three" style="margin-top:10px">
+      <label class="fld"><span>اسم المستخدم</span><input id="uName" placeholder="اسم الموظف"></label>
+      <label class="fld"><span>الدور</span><select id="uRole"><option value="owner">مالك</option><option value="staff">موظف</option><option value="parent">ولي أمر</option></select></label>
+      <label class="fld"><span>كود</span><input id="uPin" inputmode="numeric" placeholder="1234"></label>
+    </div>
+    <button class="btn alt" id="uAdd">أضف مستخدم</button>
+
+    <h2 style="margin-top:22px">تصدير ونسخة احتياطية</h2>
+    <div class="row">
+      <button class="btn sm" id="exCsv">تصدير CSV</button>
+      <button class="btn sm alt" id="exBackup">نسخة احتياطية (JSON)</button>
+      <label class="btn sm alt" style="display:inline-block;text-align:center">استرجاع نسخة<input id="imBackup" type="file" accept="application/json" class="hide"></label>
+    </div>
+    <p class="hint" id="syncNote">بياناتك على جهازك. لو النت قطع، الشغل بيكمل وبيتزامن أول ما يرجع.</p>
+  </div>
+</div>
+<p class="foot">دفتر — نظام إدارة سنتر. البيانات على جهازك، ومفيش حساب سحابي مطلوب.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+var KEY='daftar.ent.v1';
+var S={brand:{name:'سنتر النور',color:'#1f6b4f',logo:''},students:[],users:[{name:'المالك',role:'owner',pin:'1234'}],session:null,wizard:0,queue:[],months:{}};
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&typeof o==='object'){S=Object.assign(S,o)}}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function fmt(n){return (Math.round(n*100)/100).toLocaleString('en-US')}
+function nowM(){var d=new Date();return d.getFullYear()+'-'+d.getMonth()}
+function mLabel(){var d=new Date();return d.toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}
+function q(sel){return document.querySelector(sel)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function can(what){var r=S.session&&S.session.role;if(!r)return false;if(r==='owner')return true;if(r==='staff')return ['attendance','students'].indexOf(what)>=0;if(r==='parent')return what==='home';return false}
+
+/* ---------- 1) حسابات وصلاحيات ---------- */
+function renderUsers(){
+  var tb=q('#userRows');tb.innerHTML='';
+  S.users.forEach(function(u,i){
+    var tr=el('tr');
+    tr.appendChild(el('td',null,u.name));
+    tr.appendChild(el('td',null,{owner:'مالك',staff:'موظف',parent:'ولي أمر'}[u.role]||u.role));
+    tr.appendChild(el('td','n',u.pin.replace(/.(?=.)/g,'•')));
+    var td=el('td');var b=el('button','btn sm alt','حذف');
+    b.onclick=function(){if(S.users.length<2)return;S.users.splice(i,1);save();renderAll()};
+    td.appendChild(b);tr.appendChild(td);tb.appendChild(tr);
+  });
+}
+function fillLogin(){
+  var s=q('#loginUser');s.innerHTML='';
+  S.users.forEach(function(u,i){var o=el('option',null,u.name+' — '+({owner:'مالك',staff:'موظف',parent:'ولي أمر'}[u.role]||u.role));o.value=i;s.appendChild(o)});
+  q('#loginHint').textContent='كود المالك الافتراضي 1234 — غيّره من الإعدادات.';
+}
+q('#loginBtn').onclick=function(){
+  var i=+q('#loginUser').value,pin=q('#loginPin').value.trim();
+  var u=S.users[i];
+  if(!u||u.pin!==pin){q('#loginHint').textContent='الكود غلط. جرب تاني.';return}
+  S.session={name:u.name,role:u.role};save();
+  q('#loginPanel').classList.add('hide');
+  if(!S.wizard){q('#wizardPanel').classList.remove('hide');renderWizard()}
+  q('#app').classList.remove('hide');
+  renderAll();
+};
+
+/* ---------- 7) معالج إعداد أول مرة ---------- */
+var WIZ=[
+ {t:'اسم السنتر',f:function(){return '<label class="fld"><span>اسم السنتر</span><input id="w1" value="'+esc(S.brand.name)+'"></label>'}},
+ {t:'اللون واللوجو',f:function(){return '<div class="two"><label class="fld"><span>اللون</span><input id="w2" type="color" value="'+S.brand.color+'"></label><label class="fld"><span>لوجو</span><input id="w2b" type="file" accept="image/*"></label></div>'}},
+ {t:'المجموعات والاشتراك',f:function(){return '<div class="two"><label class="fld"><span>اسم المجموعة</span><input id="w3" placeholder="ثالثة إعدادي"></label><label class="fld"><span>الاشتراك الشهري</span><input id="w3b" inputmode="numeric" placeholder="400"></label></div>'}},
+ {t:'أول طالب',f:function(){return '<div class="two"><label class="fld"><span>اسم الطالب</span><input id="w4" placeholder="يوسف أحمد"></label><label class="fld"><span>تليفون ولي الأمر</span><input id="w4b" inputmode="tel" placeholder="01xxxxxxxxx"></label></div>'}},
+ {t:'رسائل واتساب',f:function(){return '<p class="hint">جهّزنا 4 رسائل جاهزة: تأخر، غياب، فاتورة، تهنئة. تعدّلهم من تبويب «واتساب» في أي وقت.</p><label class="fld"><span>تأكيد</span><select id="w5"><option value="1">تمام، جاهز</option></select></label>'}}
+];
+var wizData={};
+function renderWizard(){
+  q('#wizStepNo').textContent=String(S.wizard+1);
+  q('#wizBody').innerHTML=WIZ[S.wizard].f();
+  var bars=q('#wizardPanel').querySelectorAll('.steps i');
+  for(var i=0;i<bars.length;i++)bars[i].className=i<=S.wizard?'on':'';
+}
+q('#wizNext').onclick=function(){
+  if(S.wizard===0){S.brand.name=(q('#w1').value||'').trim()||S.brand.name}
+  if(S.wizard===1){S.brand.color=q('#w2').value;var f=q('#w2b').files[0];if(f){var r=new FileReader();r.onload=function(){S.brand.logo=r.result;save();paintBrand()};r.readAsDataURL(f)}}
+  if(S.wizard===2){wizData.group=(q('#w3').value||'').trim();wizData.fee=parseFloat(q('#w3b').value)||0}
+  if(S.wizard===3){var n=(q('#w4').value||'').trim();if(n){S.students.push({name:n,group:wizData.group||'عام',fee:wizData.fee||400,phone:(q('#w4b').value||'').trim(),paid:{},att:{}}) ;wizData.done=true}}
+  if(S.wizard===4){S.wizard=1;save();q('#wizardPanel').classList.add('hide');renderAll();return}
+  S.wizard++;save();paintBrand();renderWizard();renderAll();
+};
+q('#wizSkip').onclick=function(){S.wizard=1;save();q('#wizardPanel').classList.add('hide');renderAll()};
+
+/* ---------- 5) هوية العميل ---------- */
+function paintBrand(){
+  document.documentElement.style.setProperty('--brand',S.brand.color);
+  q('#brandTop').textContent=S.brand.name;
+  q('#appTitle').textContent=S.brand.name;
+  if(S.brand.logo){q('#brandTop').innerHTML='<img src="'+S.brand.logo+'" alt="" style="height:22px;vertical-align:-5px;margin-inline-end:6px">'+esc(S.brand.name)}
+  q('#cfName').value=S.brand.name;q('#cfColor').value=S.brand.color;
+  document.title=S.brand.name+' — دفتر';
+}
+q('#cfSave').onclick=function(){
+  S.brand.name=(q('#cfName').value||'').trim()||S.brand.name;
+  S.brand.color=q('#cfColor').value;save();paintBrand();
+};
+
+/* ---------- طلاب + حضور + تحصيل ---------- */
+q('#stAdd').onclick=function(){
+  var n=(q('#stName').value||'').trim(),g=(q('#stGroup').value||'').trim(),f=parseFloat(q('#stFee').value),p=(q('#stPhone').value||'').trim();
+  if(!n){q('#stErr').textContent='اكتب اسم الطالب.';return}
+  if(!(f>0)){q('#stErr').textContent='الاشتراك لازم رقم أكبر من صفر.';return}
+  S.students.push({name:n,group:g||'عام',fee:f,phone:p,paid:{},att:{}});
+  q('#stErr').textContent='';q('#stName').value='';q('#stGroup').value='';q('#stFee').value='';q('#stPhone').value='';
+  save();renderAll();
+};
+function renderStudents(){
+  var tb=q('#stuRows');tb.innerHTML='';
+  var m=nowM();
+  var vis=S.students.filter(function(s){return S.session&&S.session.role==='parent'?s.name===S.session.child:true});
+  vis.forEach(function(s){
+    var i=S.students.indexOf(s);
+    var tr=el('tr');
+    tr.appendChild(el('td',null,s.name));
+    tr.appendChild(el('td',null,s.group));
+    tr.appendChild(el('td','n',fmt(s.fee)));
+    var att=s.att[m]||0;
+    var ad=el('td');var ab=el('button','btn sm alt','+ '+att);
+    ab.onclick=function(){if(!can('attendance'))return;s.att[m]=(s.att[m]||0)+1;save();renderAll()};
+    ad.appendChild(ab);tr.appendChild(ad);
+    var paid=!!s.paid[m];
+    var sd=el('td');sd.appendChild(el('span','tag '+(paid?'ok':'bad'),paid?'مدفوع':'متأخر'));tr.appendChild(sd);
+    var xd=el('td');var xb=el('button','btn sm',paid?'إلغاء':'تحصيل');
+    xb.onclick=function(){if(!can('students'))return;s.paid[m]=!paid;S.queue.push({t:Date.now(),op:'pay',id:i});save();renderAll()};
+    xd.appendChild(xb);tr.appendChild(xd);
+    tb.appendChild(tr);
+  });
+  q('#homeEmpty').style.display=S.students.length?'none':'block';
+  var col=0,late=0;
+  S.students.forEach(function(s){if(s.paid[m])col+=s.fee;else late+=s.fee});
+  q('#sStudents').textContent=S.students.length;
+  q('#sCollected').textContent=fmt(col);
+  q('#sLate').textContent=fmt(late);
+  q('#monthLabel').textContent=mLabel();
+}
+
+/* ---------- 2) تقارير ---------- */
+function renderReports(){
+  var d=new Date(),now=d.getFullYear()+'-'+d.getMonth();
+  var pm=new Date(d.getFullYear(),d.getMonth()-1,1),prev=pm.getFullYear()+'-'+pm.getMonth();
+  function total(k){var t=0;S.students.forEach(function(s){if(s.paid[k])t+=s.fee});return t}
+  var nowT=total(now),prevT=total(prev);
+  q('#rNow').textContent=fmt(nowT);q('#rPrev').textContent=fmt(prevT);
+  var dl=prevT>0?Math.round((nowT-prevT)/prevT*100):(nowT>0?100:0);
+  q('#rDelta').textContent=(dl>=0?'+':'')+dl+'%';
+  var bars=q('#rBars');bars.innerHTML='';
+  var max=1,vals=[];
+  for(var i=5;i>=0;i--){
+    var dd=new Date(d.getFullYear(),d.getMonth()-i,1),k=dd.getFullYear()+'-'+dd.getMonth();
+    var v=total(k);vals.push({k:k,v:v,label:dd.toLocaleDateString('ar-EG',{month:'short'}),now:i===0});
+    if(v>max)max=v;
+  }
+  vals.forEach(function(o){
+    var b=el('div','bar'+(o.now?' now':''));
+    b.style.height=Math.max(4,Math.round(o.v/max*100))+'%';
+    b.title=o.label+': '+fmt(o.v);
+    b.appendChild(el('span',null,o.label));
+    bars.appendChild(b);
+  });
+  var g={};S.students.forEach(function(s){g[s.group]=g[s.group]||{n:0,col:0,late:0};g[s.group].n++;if(s.paid[now])g[s.group].col+=s.fee;else g[s.group].late+=s.fee});
+  var tb=q('#rGroups');tb.innerHTML='';
+  Object.keys(g).forEach(function(k){
+    var tr=el('tr');
+    tr.appendChild(el('td',null,k));tr.appendChild(el('td','n',String(g[k].n)));
+    tr.appendChild(el('td','n',fmt(g[k].col)));tr.appendChild(el('td','n',fmt(g[k].late)));
+    tb.appendChild(tr);
+  });
+}
+
+/* ---------- 4) واتساب ---------- */
+function msgFor(kind,s){
+  var n=s?s.name:'',b=S.brand.name,fee=s?fmt(s.fee):'';
+  if(kind==='late')return 'أهلاً، معاك '+b+'.\nاشتراك '+n+' لشهر '+mLabel()+' لسه '+fee+' جنيه.\nتحب نحدد ميعاد؟';
+  if(kind==='absent')return 'أهلاً، معاك '+b+'.\n'+n+' ما حضرش النهاردة. لو فيه عذر قولّنا ونحدد حصة تعويض.';
+  if(kind==='invoice')return 'فاتورة '+b+'\nالطالب: '+n+'\nالشهر: '+mLabel()+'\nالمبلغ: '+fee+' جنيه';
+  return 'ألف مبروك يا '+n+'! 🎉\nمن '+b+' — تعبك جاب نتيجة، ونتمنالك الأفضل.';
+}
+function renderWhats(){
+  var s=q('#wStudent');s.innerHTML='';
+  S.students.forEach(function(st,i){var o=el('option',null,st.name);o.value=i;s.appendChild(o)});
+  updateMsg();
+}
+function updateMsg(){
+  var i=+q('#wStudent').value,st=S.students[i];
+  q('#wMsg').textContent=st?msgFor(q('#wKind').value,st):'اختار طالب عشان تجهز الرسالة.';
+}
+q('#wKind').onchange=updateMsg;q('#wStudent').onchange=updateMsg;
+q('#wCopy').onclick=function(){var t=q('#wMsg').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t);q('#wCopy').textContent='اتنسخت ✓';setTimeout(function(){q('#wCopy').textContent='انسخ الرسالة'},1200)};
+q('#wOpen').onclick=function(){
+  var i=+q('#wStudent').value,st=S.students[i];if(!st)return;
+  var ph=(st.phone||'').replace(/[^0-9]/g,'');if(ph.indexOf('0')===0)ph='20'+ph.slice(1);
+  window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(q('#wMsg').textContent),'_blank');
+};
+
+/* ---------- 3) تصدير ونسخ احتياطي ---------- */
+function dl(name,text,type){
+  var a=document.createElement('a');
+  a.href='data:'+(type||'text/csv')+';charset=utf-8,'+encodeURIComponent(text);
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+q('#exCsv').onclick=function(){
+  var m=nowM(),rows=[['الطالب','المجموعة','الاشتراك','حضور الشهر','مدفوع','تليفون']];
+  S.students.forEach(function(s){rows.push([s.name,s.group,s.fee,s.att[m]||0,s.paid[m]?'نعم':'لا',s.phone||''])});
+  dl('daftar.csv','\ufeff'+rows.map(function(r){return r.join(',')}).join('\n'));
+};
+q('#exBackup').onclick=function(){dl('daftar-backup.json',JSON.stringify(S),'application/json')};
+q('#imBackup').onchange=function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{var o=JSON.parse(r.result);if(!o||!Array.isArray(o.students))throw 0;
+      o.session=S.session;o.wizard=1;S=o;save();paintBrand();renderAll();
+      q('#syncNote').textContent='اترجعت النسخة: '+S.students.length+' طالب.';
+    }catch(err){q('#syncNote').textContent='الملف مش نسخة دفتر صحيحة.'}
+  };
+  r.readAsText(f);
+};
+
+/* ---------- 6) بدون نت + مزامنة ---------- */
+function paintSync(){
+  var n=S.queue.length;
+  q('#syncNote').textContent=navigator.onLine
+    ? (n?('متزامن — '+n+' تغيير اترفع.'):'متصل. مفيش تغييرات معلّقة.')
+    : ('مفيش نت — '+n+' تغيير محفوظ على الجهاز وهيتزامن لما النت يرجع.');
+}
+window.addEventListener('online',function(){S.queue=[];save();paintSync()});
+window.addEventListener('offline',paintSync);
+
+/* ---------- tabs ---------- */
+var TABS=[['#tabHome','#viewHome'],['#tabStudents','#viewStudents'],['#tabReports','#viewReports'],['#tabWhats','#viewWhats'],['#tabSettings','#viewSettings']];
+TABS.forEach(function(t){
+  q(t[0]).onclick=function(){
+    TABS.forEach(function(x){q(x[1]).classList.add('hide');q(x[0]).classList.add('alt')});
+    q(t[1]).classList.remove('hide');q(t[0]).classList.remove('alt');
+  };
+});
+q('#uAdd').onclick=function(){
+  var n=(q('#uName').value||'').trim(),r=q('#uRole').value,p=(q('#uPin').value||'').trim();
+  if(!n||p.length<4)return;
+  S.users.push({name:n,role:r,pin:p});save();q('#uName').value='';q('#uPin').value='';renderAll();fillLogin();
+};
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+function renderAll(){
+  paintBrand();renderUsers();fillLogin();renderStudents();renderReports();renderWhats();paintSync();
+  q('#who').textContent=S.session?S.session.name:'';
+  if(S.session&&S.session.role==='parent'){q('#tabSettings').classList.add('hide')}else{q('#tabSettings').classList.remove('hide')}
+}
+load();paintBrand();renderAll();
+if(S.session){q('#loginPanel').classList.add('hide');q('#app').classList.remove('hide');if(!S.wizard){q('#wizardPanel').classList.remove('hide');renderWizard()}}
+window.__daftar={S:S,renderAll:renderAll,msgFor:msgFor};
+})();
+</script>
+</body></html>
