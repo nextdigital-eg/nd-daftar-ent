@@ -25,8 +25,11 @@ textarea{height:auto;min-height:76px;padding:10px 12px;line-height:1.6}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
 .btn{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;font-size:14.5px;background:var(--accent);color:#fff;cursor:pointer}
 .btn.alt{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
-.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:9px;white-space:nowrap}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+.row.nav{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none}
+.row.nav::-webkit-scrollbar{display:none}
+.row.nav .btn{flex:0 0 auto;padding:9px 13px;font-size:13px}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 12px}
 .box{background:#faf7f0;border-radius:12px;padding:10px 12px}
 .box .l{font-size:11.5px;color:var(--muted);font-weight:800}
@@ -50,7 +53,7 @@ td.n{unicode-bidi:isolate;direction:ltr;font-weight:700}
 .msg{background:#faf7f0;border-radius:12px;padding:10px 12px;font-size:13.5px;white-space:pre-wrap;margin:8px 0}
 .foot{color:var(--muted);font-size:12px;margin:22px 0 40px}
 .hide{display:none!important}
-@media (max-width:560px){.two,.three{grid-template-columns:1fr}.stat{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.two,.three{grid-template-columns:1fr}.stat{grid-template-columns:1fr 1fr}#viewHome table tr>:nth-child(3){display:none}#stuRows td{font-size:12.5px}}
 </style></head><body>
 <div class="top"><div class="wrap"><b id="brandTop">دفتر</b><span class="who" id="who"></span><a href="./">الصفحة</a></div></div>
 <div class="wrap">
@@ -88,7 +91,7 @@ td.n{unicode-bidi:isolate;direction:ltr;font-weight:700}
       <div class="box"><div class="l">تحصيل الشهر</div><div class="v" id="sCollected">0</div></div>
       <div class="box"><div class="l">متأخر</div><div class="v" id="sLate">0</div></div>
     </div>
-    <div class="row">
+    <div class="row nav">
       <button class="btn sm" id="tabHome">الرئيسية</button>
       <button class="btn sm alt" id="tabStudents">الطلاب</button>
       <button class="btn sm alt" id="tabReports">التقارير</button>
@@ -148,7 +151,13 @@ td.n{unicode-bidi:isolate;direction:ltr;font-weight:700}
       <label class="fld"><span>اسم السنتر</span><input id="cfName" placeholder="سنتر النور"></label>
       <label class="fld"><span>اللون</span><input id="cfColor" type="color" style="padding:4px"></label>
     </div>
-    <label class="fld"><span>اللوجو (صورة صغيرة)</span><input id="cfLogo" type="file" accept="image/*"></label>
+    <div class="fld"><span>اللوجو</span>
+      <div class="row" style="align-items:center;gap:10px">
+        <label class="btn alt sm" style="display:inline-flex;align-items:center;cursor:pointer">ارفع اللوجو<input id="cfLogo" type="file" accept="image/*" class="hide"></label>
+        <span class="hint" id="logoName" style="margin:0">مفيش ملف</span>
+        <img id="logoPrev" alt="" style="height:34px;border-radius:8px;border:1px solid var(--line);padding:2px" class="hide">
+      </div>
+    </div>
     <button class="btn" id="cfSave">احفظ الهوية</button>
 
     <h2 style="margin-top:22px">المستخدمين والصلاحيات</h2>
@@ -248,8 +257,16 @@ function paintBrand(){
   q('#appTitle').textContent=S.brand.name;
   if(S.brand.logo){q('#brandTop').innerHTML='<img src="'+S.brand.logo+'" alt="" style="height:22px;vertical-align:-5px;margin-inline-end:6px">'+esc(S.brand.name)}
   q('#cfName').value=S.brand.name;q('#cfColor').value=S.brand.color;
+  if(S.brand.logo){var lp=q('#logoPrev');if(lp){lp.src=S.brand.logo;lp.classList.remove('hide');q('#logoName').textContent='اللوجو محفوظ'}}
   document.title=S.brand.name+' — دفتر';
 }
+q('#cfLogo').onchange=function(e){
+  var f=e.target.files[0];if(!f)return;
+  q('#logoName').textContent=f.name;
+  var r=new FileReader();
+  r.onload=function(){S.brand.logo=r.result;save();paintBrand();q('#logoPrev').src=r.result;q('#logoPrev').classList.remove('hide')};
+  r.readAsDataURL(f);
+};
 q('#cfSave').onclick=function(){
   S.brand.name=(q('#cfName').value||'').trim()||S.brand.name;
   S.brand.color=q('#cfColor').value;save();paintBrand();
