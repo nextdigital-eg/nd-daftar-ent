@@ -158,6 +158,7 @@ td.n{unicode-bidi:isolate;direction:ltr;font-weight:700}
       <label class="fld"><span>الدور</span><select id="uRole"><option value="owner">مالك</option><option value="staff">موظف</option><option value="parent">ولي أمر</option></select></label>
       <label class="fld"><span>كود</span><input id="uPin" inputmode="numeric" placeholder="1234"></label>
     </div>
+    <label class="fld" id="uChildWrap"><span>الطالب (لو الدور ولي أمر)</span><select id="uChild"></select></label>
     <button class="btn alt" id="uAdd">أضف مستخدم</button>
 
     <h2 style="margin-top:22px">تصدير ونسخة احتياطية</h2>
@@ -208,7 +209,7 @@ q('#loginBtn').onclick=function(){
   var i=+q('#loginUser').value,pin=q('#loginPin').value.trim();
   var u=S.users[i];
   if(!u||u.pin!==pin){q('#loginHint').textContent='الكود غلط. جرب تاني.';return}
-  S.session={name:u.name,role:u.role};save();
+  S.session={name:u.name,role:u.role,child:u.child||null};save();
   q('#loginPanel').classList.add('hide');
   if(!S.wizard){q('#wizardPanel').classList.remove('hide');renderWizard()}
   q('#app').classList.remove('hide');
@@ -393,15 +394,22 @@ TABS.forEach(function(t){
     q(t[1]).classList.remove('hide');q(t[0]).classList.remove('alt');
   };
 });
+q('#uRole').onchange=function(){fillChild()};
 q('#uAdd').onclick=function(){
   var n=(q('#uName').value||'').trim(),r=q('#uRole').value,p=(q('#uPin').value||'').trim();
   if(!n||p.length<4)return;
-  S.users.push({name:n,role:r,pin:p});save();q('#uName').value='';q('#uPin').value='';renderAll();fillLogin();
+  var ch=r==='parent'?q('#uChild').value:null;
+  S.users.push({name:n,role:r,pin:p,child:ch});save();q('#uName').value='';q('#uPin').value='';renderAll();fillLogin();
 };
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
+function fillChild(){
+  var s=q('#uChild');if(!s)return;s.innerHTML='';
+  S.students.forEach(function(st){var o=el('option',null,st.name);o.value=st.name;s.appendChild(o)});
+  q('#uChildWrap').style.display=q('#uRole').value==='parent'?'flex':'none';
+}
 function renderAll(){
-  paintBrand();renderUsers();fillLogin();renderStudents();renderReports();renderWhats();paintSync();
+  paintBrand();fillChild();renderUsers();fillLogin();renderStudents();renderReports();renderWhats();paintSync();
   q('#who').textContent=S.session?S.session.name:'';
   if(S.session&&S.session.role==='parent'){q('#tabSettings').classList.add('hide')}else{q('#tabSettings').classList.remove('hide')}
 }
