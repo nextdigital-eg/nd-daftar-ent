@@ -245,7 +245,7 @@ q('#loginBtn').onclick=function(){
 /* ---------- 7) معالج إعداد أول مرة ---------- */
 var WIZ=[
  {t:'اسم السنتر',f:function(){return '<label class="fld"><span>اسم السنتر</span><input id="w1" value="'+esc(S.brand.name)+'"></label>'}},
- {t:'اللون واللوجو',f:function(){return '<div class="two"><label class="fld"><span>اللون</span><input id="w2" type="color" value="'+S.brand.color+'"></label><label class="fld"><span>لوجو</span><input id="w2b" type="file" accept="image/*"></label></div>'}},
+ {t:'اللون واللوجو',f:function(){return '<div class="two"><label class="fld"><span>اللون</span><input id="w2" type="color" value="'+S.brand.color+'"></label><div class="fld"><span>اللوجو</span><div class="row" style="align-items:center;gap:10px"><label class="btn alt sm" style="display:inline-flex;align-items:center;cursor:pointer">ارفع اللوجو<input id="w2b" type="file" accept="image/*" class="hide"></label><span class="hint" id="w2bName" style="margin:0">مفيش ملف</span><img id="w2bPrev" alt="" class="hide" style="height:34px;border-radius:8px;border:1px solid var(--line);padding:2px"></div></div></div>'}},
  {t:'المجموعات والاشتراك',f:function(){return '<div class="two"><label class="fld"><span>اسم المجموعة</span><input id="w3" placeholder="ثالثة إعدادي"></label><label class="fld"><span>الاشتراك الشهري</span><input id="w3b" inputmode="numeric" placeholder="400"></label></div>'}},
  {t:'أول طالب',f:function(){return '<div class="two"><label class="fld"><span>اسم الطالب</span><input id="w4" placeholder="يوسف أحمد"></label><label class="fld"><span>تليفون ولي الأمر</span><input id="w4b" inputmode="tel" placeholder="01xxxxxxxxx"></label></div>'}},
  {t:'رسائل واتساب',f:function(){return '<p class="hint">جهّزنا 4 رسائل جاهزة: تأخر، غياب، فاتورة، تهنئة. تعدّلهم من تبويب «واتساب» في أي وقت.</p><label class="fld"><span>تأكيد</span><select id="w5"><option value="1">تمام، جاهز</option></select></label>'}}
@@ -254,6 +254,8 @@ var wizData={};
 function renderWizard(){
   q('#wizStepNo').textContent=String(S.wizard+1);
   q('#wizBody').innerHTML=WIZ[S.wizard].f();
+  var lf=q('#w2b');
+  if(lf){lf.onchange=function(){var f=lf.files&&lf.files[0];var nm=q('#w2bName');if(nm)nm.textContent=f?f.name:'مفيش ملف';if(f){var rd=new FileReader();rd.onload=function(){var pv=q('#w2bPrev');if(pv){pv.src=rd.result;pv.classList.remove('hide')}};rd.readAsDataURL(f)}}}
   var bars=q('#wizardPanel').querySelectorAll('.steps i');
   for(var i=0;i<bars.length;i++)bars[i].className=i<=S.wizard?'on':'';
 }
